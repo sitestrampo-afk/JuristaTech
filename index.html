@@ -14,6 +14,7 @@
     <summary class="controle-mobile" aria-label="Abrir atalhos"><i class="bi bi-list" aria-hidden="true"></i></summary>
     <div class="lista-atalhos-mobile">
       <button type="button" data-atalho="novo-cliente"><i class="bi bi-person-plus" aria-hidden="true"></i> Novo cliente</button>
+      <button type="button" data-atalho="menuTarefas"><i class="bi bi-list-check" aria-hidden="true"></i> Tarefas</button>
       <button type="button" data-atalho="btnExport"><i class="bi bi-download" aria-hidden="true"></i> Exportar backup</button>
       <button type="button" data-atalho="btnImport"><i class="bi bi-upload" aria-hidden="true"></i> Importar backup</button>
     </div>
@@ -32,6 +33,7 @@
     <button data-tela="emprestimos" title="Empréstimos"><i class="bi bi-briefcase" aria-hidden="true"></i><span class="t">Empréstimos</span></button>
     <button data-tela="cobrancas" title="Cobranças"><i class="bi bi-clock" aria-hidden="true"></i><span class="t">Cobranças</span><span class="badge" id="bAtraso" hidden>0</span></button>
     <button data-tela="recebimentos" title="Recebimentos"><i class="bi bi-check-circle" aria-hidden="true"></i><span class="t">Recebimentos</span></button>
+    <button id="menuTarefas" data-tela="tarefas" title="Tarefas"><i class="bi bi-list-check" aria-hidden="true"></i><span class="t">Tarefas</span></button>
   </nav>
   <div class="side-foot">
     <button id="btnExport"><i class="bi bi-download" aria-hidden="true"></i> Exportar backup</button>
@@ -41,13 +43,19 @@
 </aside>
 
 <main>
+  <div id="barraSync" class="barra-sync" hidden>
+    <span id="estadoSync" role="status"></span>
+    <button type="button" class="btn-link" id="exportarSync" hidden>Baixar minhas alterações</button>
+    <button type="button" class="btn-link" id="recarregarSync" hidden>Carregar dados do servidor</button>
+    <button type="button" class="btn-link" id="sairSync">Sair</button>
+  </div>
   <!-- PAINEL -->
   <section class="tela on" id="t-painel">
     <div class="topo">
       <h1>Painel <small id="dataHoje"></small></h1>
       <div class="painel-acoes">
         <button class="btn btn-cinza painel-novo-cliente" onclick="abrirCliente()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Cliente</button>
-        <button class="btn btn-azul" onclick="abrirEmprestimo()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Empréstimo</button>
+        <button class="btn btn-verde" onclick="abrirEmprestimo()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Empréstimo</button>
       </div>
     </div>
     <div class="kpis">
@@ -60,11 +68,22 @@
       <div class="card"><h2><i class="bi bi-calendar4 mobile-icone" aria-hidden="true"></i>Próximos vencimentos (7 dias)</h2><div class="wrap"><table><thead><tr><th>Cliente</th><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody id="pProximos"></tbody></table></div></div>
       <div class="card"><h2><i class="bi bi-exclamation-triangle mobile-icone" aria-hidden="true"></i>Parcelas em atraso</h2><div class="wrap"><table><thead><tr><th>Cliente</th><th>Parcela</th><th>Dias</th><th>Valor</th></tr></thead><tbody id="pAtrasos"></tbody></table></div></div>
     </div>
+    <div class="card caixa-mensal">
+      <h2>Fluxo de caixa mensal</h2>
+      <div class="barra filtros-agenda">
+        <label for="caixaMes">Mês de referência</label>
+        <input type="month" id="caixaMes">
+        <button type="button" id="caixaExportar" class="btn btn-cinza btn-sm">Exportar CSV</button>
+      </div>
+      <div class="resumo" id="caixaResumo" aria-live="polite"></div>
+      <p class="muted" id="caixaCorte"></p>
+      <div class="wrap"><table><thead><tr><th>Data</th><th>Cliente</th><th>Contrato</th><th>Movimentação</th><th>Principal</th><th>Juros</th><th>Encargos</th><th>Sem classificação</th><th>Total</th></tr></thead><tbody id="caixaMovimentos"></tbody></table></div>
+    </div>
   </section>
 
   <!-- CLIENTES -->
   <section class="tela" id="t-clientes">
-    <div class="topo"><h1>Clientes <small>Cadastro e situação de cada cliente</small></h1><button class="btn btn-azul" onclick="abrirCliente()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo cliente</button></div>
+    <div class="topo"><h1>Clientes <small>Cadastro e situação de cada cliente</small></h1><button class="btn btn-verde" onclick="abrirCliente()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo cliente</button></div>
     <div class="card">
       <div class="barra">
         <label class="busca">
@@ -78,14 +97,14 @@
 
   <!-- EMPRESTIMOS -->
   <section class="tela" id="t-emprestimos">
-    <div class="topo"><h1>Empréstimos <small>Contratos e andamento das parcelas</small></h1><button class="btn btn-azul" onclick="abrirEmprestimo()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo empréstimo</button></div>
+    <div class="topo"><h1>Empréstimos <small>Contratos e andamento das parcelas</small></h1><button class="btn btn-verde" onclick="abrirEmprestimo()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo empréstimo</button></div>
     <div class="card">
       <div class="barra">
         <label class="busca">
           <i class="bi bi-search" aria-hidden="true"></i>
           <input id="buscaEmp" aria-label="Buscar por cliente" placeholder="Buscar por cliente">
         </label>
-        <select id="filtroEmp"><option value="">Todos</option><option value="aberto">Em aberto</option><option value="atraso">Com atraso</option><option value="quitado">Quitados</option></select>
+        <select id="filtroEmp" aria-label="Situação do contrato"><option value="">Todos os ativos</option><option value="aberto">Em aberto</option><option value="atraso">Com atraso</option><option value="quitado">Quitados</option><option value="renegociado">Renegociados</option><option value="cancelado">Cancelados</option><option value="arquivado">Arquivados</option></select>
       </div>
       <div class="wrap"><table><thead><tr><th>#</th><th>Cliente</th><th>Valor</th><th>Taxa</th><th>Parcelas</th><th>Andamento</th><th>Saldo</th><th>Situação</th><th></th></tr></thead><tbody id="lEmprestimos"></tbody></table></div>
     </div>
@@ -93,10 +112,18 @@
 
   <!-- COBRANCAS -->
   <section class="tela" id="t-cobrancas">
-    <div class="topo"><h1>Cobranças <small>Parcelas vencidas e que vencem hoje</small></h1></div>
+    <div class="topo"><h1>Cobranças <small>Vencimentos, promessas e retornos</small></h1></div>
     <div class="card">
-      <div class="wrap"><table><thead><tr><th>Cliente</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Dias</th><th>Valor original</th><th>Multa + mora</th><th>Total atualizado</th><th></th></tr></thead><tbody id="lCobrancas"></tbody></table></div>
-      <div class="aviso">Encargos de atraso: multa de <b>2%</b> + juros de mora de <b>1% ao mês</b> (pró-rata), dentro dos limites legais.</div>
+      <div class="barra filtros-agenda">
+        <label for="cobDias">Dias de atraso</label>
+        <select id="cobDias"><option value="">Qualquer prazo</option><option value="0">Vence hoje ou a vencer</option><option value="1">1 a 7 dias</option><option value="8">8 a 30 dias</option><option value="31">31 dias ou mais</option></select>
+        <label for="cobValor">Saldo mínimo (R$)</label>
+        <input type="number" id="cobValor" min="0" step="0.01">
+        <label for="cobRetorno">Acompanhamento</label>
+        <select id="cobRetorno"><option value="">Todos</option><option value="pendente">Retorno até hoje</option><option value="promessa">Promessa registrada</option><option value="sem">Sem contato</option></select>
+      </div>
+      <div class="wrap"><table><thead><tr><th>Cliente</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Dias</th><th>Saldo da parcela</th><th>Encargos em aberto</th><th>Total atualizado</th><th>Acompanhamento</th><th>Ações</th></tr></thead><tbody id="lCobrancas"></tbody></table></div>
+      <div class="aviso">Configuração de encargos por atraso: multa de <b>2%</b> e mora de <b>1% ao mês</b>, proporcional aos dias de atraso.</div>
     </div>
   </section>
 
@@ -126,6 +153,35 @@
       <p style="margin-top:14px;font-weight:700">Total no período: <span id="totRec" style="color:var(--verde-esc)"></span></p>
     </div>
   </section>
+  <section class="tela" id="t-tarefas">
+    <div class="topo"><h1>Tarefas <small>Lista de afazeres e anotações</small></h1></div>
+    <div class="tarefas-grid">
+      <div class="card">
+        <h2 id="tituloFormTarefa">Nova tarefa</h2>
+        <form id="formTarefa" class="form-tarefa">
+          <label for="tarefaTitulo">Tarefa</label>
+          <input id="tarefaTitulo" maxlength="160" required>
+          <label for="tarefaNotas">Anotações e observações</label>
+          <textarea id="tarefaNotas" rows="4"></textarea>
+          <div class="row">
+            <div><label for="tarefaCliente">Cliente</label><select id="tarefaCliente"></select></div>
+            <div><label for="tarefaPrazo">Prazo</label><input type="date" id="tarefaPrazo"></div>
+          </div>
+          <label for="tarefaContrato">Contrato</label>
+          <select id="tarefaContrato"></select>
+          <div class="acoes">
+            <button type="button" class="btn btn-cinza" id="cancelarTarefa" hidden>Cancelar</button>
+            <button type="submit" class="btn btn-verde" id="salvarTarefa">Adicionar tarefa</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Lista de tarefas</h2>
+        <p class="vazio" id="tarefasVazias">Nenhuma tarefa adicionada.</p>
+        <ul id="listaTarefas" class="lista-tarefas"></ul>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- MODAL CLIENTE -->
@@ -139,7 +195,7 @@
   </div>
   <label>Endereço</label><input id="cEnd">
   <label>Observações</label><textarea id="cObs" rows="3"></textarea>
-  <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mCliente')">Cancelar</button><button class="btn btn-azul" onclick="salvarCliente()">Salvar</button></div>
+  <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mCliente')">Cancelar</button><button class="btn btn-verde" onclick="salvarCliente()">Salvar</button></div>
 </div></div>
 
 <!-- MODAL EMPRESTIMO -->
@@ -153,12 +209,12 @@
   <p class="muted ajuda-cliente-emprestimo" id="eSemClientes" hidden>Cadastre um cliente antes de registrar o empréstimo.</p>
   <div class="row3">
     <div><label for="eValor">Valor (R$) *</label><input id="eValor" type="number" min="0" step="0.01" inputmode="decimal" value="1000"></div>
-    <div><label for="eTaxa">Juros ao mês (%)</label><input id="eTaxa" type="number" min="0" max="1" step="0.1" inputmode="decimal" value="1"></div>
+    <div><label for="eTaxa">Juros ao mês (%)</label><input id="eTaxa" type="number" min="0" step="0.01" inputmode="decimal" value="1"></div>
     <div><label for="eN">Nº de parcelas</label><input id="eN" type="number" min="1" max="120" value="6"></div>
   </div>
   <div class="row">
     <div><label for="eData">Data do empréstimo *</label><input id="eData" type="date" required></div>
-    <div><label for="eVenc">1º vencimento *</label><input id="eVenc" type="date" required></div>
+    <div><label for="eVenc">Data do primeiro pagamento *</label><input id="eVenc" type="date" required></div>
   </div>
   <label for="eObs">Observações</label><input id="eObs" placeholder="Ex.: garantia, testemunhas, forma de pagamento">
   <div class="resumo">
@@ -167,37 +223,115 @@
     <div><small>Juros</small><b id="sJur">—</b></div>
     <div><small>Último venc.</small><b id="sFim">—</b></div>
   </div>
+  <p class="muted" id="sAjuste" hidden></p>
   <details class="agenda-previsao" id="previsaoEmp">
     <summary><i class="bi bi-calendar-event" aria-hidden="true"></i> Calendário das parcelas</summary>
+    <p class="muted agenda-instrucao">Selecione um dia para definir o primeiro pagamento. As demais parcelas vencem mensalmente a partir dessa data.</p>
     <div class="agenda-navegacao">
       <button class="btn btn-cinza btn-sm" data-mes-previsao="-1" aria-label="Mês anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
       <strong id="mesAgendaEmp" aria-live="polite"></strong>
       <button class="btn btn-cinza btn-sm" data-mes-previsao="1" aria-label="Próximo mês"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
     </div>
+    <div class="agenda-escolha">
+      <p id="diaAgendaEmp" aria-live="polite"></p>
+      <button type="button" class="btn btn-cinza btn-sm" id="definirDataPagamento">Definir primeiro pagamento</button>
+    </div>
     <div class="calendario" id="calendarioEmp" role="group" aria-label="Dias do calendário das parcelas"></div>
-    <p class="agenda-titulo-dia" id="diaAgendaEmp" aria-live="polite"></p>
   </details>
-  <div class="aviso">Taxa máxima de 1% ao mês para empréstimo entre particulares (Lei de Usura, Decreto 22.626/33).</div>
   <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mEmprestimo')">Cancelar</button><button class="btn btn-verde" onclick="salvarEmprestimo()">Registrar empréstimo</button></div>
 </div></div>
 
 <!-- MODAL DETALHE -->
-<div class="modal-bg" id="mDetalhe"><div class="modal largo">
+<div class="modal-bg" id="mDetalhe"><div class="modal largo" role="dialog" aria-modal="true" aria-labelledby="dTitulo">
   <h3 id="dTitulo"></h3><p class="muted" id="dSub"></p>
+  <div id="dSituacao"></div>
   <div class="resumo" id="dResumo"></div>
-  <div class="wrap" style="margin-top:16px"><table><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Pago em</th><th>Valor pago</th><th></th></tr></thead><tbody id="dParcelas"></tbody></table></div>
-  <div class="acoes"><button class="btn btn-link del" id="dExcluir">Excluir contrato</button><span style="flex:1"></span><button class="btn btn-cinza" onclick="fechar('mDetalhe')">Fechar</button></div>
+  <div class="wrap" style="margin-top:16px"><table><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Recebido</th><th>Saldo atual</th><th>Ações</th></tr></thead><tbody id="dParcelas"></tbody></table></div>
+  <div class="acoes acoes-contrato">
+    <button class="btn btn-link del" id="dCancelar">Cancelar contrato</button>
+    <button class="btn btn-link" id="dArquivar">Arquivar</button>
+    <button class="btn btn-cinza" id="dHistorico">Histórico do contrato</button>
+    <button class="btn btn-verde" id="dAcordo">Registrar acordo</button>
+    <button class="btn btn-cinza" onclick="fechar('mDetalhe')">Fechar</button>
+  </div>
+</div></div>
+
+<div class="modal-bg" id="mAcordo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="acTitulo">
+  <h3 id="acTitulo">Registrar acordo</h3>
+  <form id="acForm">
+    <div id="acCampos">
+      <label for="acTipo">Operação</label>
+      <select id="acTipo"><option value="desconto">Conceder desconto</option><option value="quitacao">Quitar antecipadamente ou à vista</option><option value="parcelamento">Reparcelar saldo</option></select>
+      <label for="acDesconto">Desconto (R$)</label><input type="number" id="acDesconto" min="0" step="0.01" value="0">
+      <div class="row" id="acParcelamento" hidden>
+        <div><label for="acQuantidade">Número de parcelas</label><input type="number" id="acQuantidade" min="2" max="120" value="2"></div>
+        <div><label for="acVencimento">Primeiro vencimento</label><input type="date" id="acVencimento"></div>
+      </div>
+    </div>
+    <label for="acMotivo">Motivo</label><textarea id="acMotivo" rows="2" maxlength="200" required></textarea>
+    <p class="ajuda-pagamento muted" id="acPrevia" aria-live="polite"></p>
+    <div class="acoes"><button type="button" class="btn btn-cinza" onclick="fechar('mAcordo')">Voltar</button><button type="submit" class="btn btn-verde" id="acSalvar">Confirmar</button></div>
+  </form>
+</div></div>
+
+<div class="modal-bg" id="mContato"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="coTitulo">
+  <h3 id="coTitulo">Acompanhamento da cobrança</h3>
+  <p class="muted" id="coSub"></p>
+  <form id="coForm">
+    <label for="coNota">Resultado do contato</label><textarea id="coNota" rows="2" maxlength="240" required></textarea>
+    <div class="row">
+      <div><label for="coPromessa">Promessa de pagamento</label><input type="date" id="coPromessa"></div>
+      <div><label for="coRetorno">Próximo retorno</label><input type="date" id="coRetorno"></div>
+    </div>
+    <div class="acoes"><button type="button" class="btn btn-cinza" onclick="fechar('mContato')">Voltar</button><button type="submit" class="btn btn-verde">Registrar contato</button></div>
+  </form>
+  <h4>Contatos anteriores</h4>
+  <ul class="historico-contatos" id="coHistorico"></ul>
+</div></div>
+
+<div class="modal-bg" id="mImportacao"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitulo">
+  <h3 id="impTitulo">Revisar restauração do backup</h3>
+  <p id="impArquivo"></p>
+  <div class="wrap"><table><thead><tr><th>Registros</th><th>Dados atuais</th><th>Backup</th></tr></thead><tbody id="impResumo"></tbody></table></div>
+  <p class="muted">Restaurar substitui todos os dados do ambiente aberto. Você pode baixar uma cópia dos dados atuais antes de continuar.</p>
+  <div class="acoes acoes-contrato"><button type="button" class="btn btn-cinza" onclick="fechar('mImportacao')">Voltar</button><button type="button" class="btn btn-cinza" id="impExportar">Salvar cópia atual</button><button type="button" class="btn btn-verde" id="impConfirmar">Restaurar backup</button></div>
 </div></div>
 
 <!-- MODAL PAGAMENTO -->
 <div class="modal-bg" id="mPagar"><div class="modal">
   <h3>Registrar pagamento</h3><p class="muted" id="pgInfo"></p>
-  <div class="row"><div><label>Data do pagamento</label><input id="pgData" type="date"></div><div><label>Valor recebido (R$)</label><input id="pgValor" type="number" step="0.01"></div></div>
+  <div class="row"><div><label for="pgData">Data do pagamento</label><input id="pgData" type="date" required></div><div><label for="pgValor">Valor recebido (R$)</label><input id="pgValor" type="number" min="0.01" step="0.01" required></div></div>
+  <p id="pgSaldo" class="ajuda-pagamento muted" aria-live="polite"></p>
   <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mPagar')">Cancelar</button><button class="btn btn-verde" id="pgOk">Confirmar</button></div>
 </div></div>
 
+<div class="modal-bg" id="mReagendar"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="rgTitulo">
+  <h3 id="rgTitulo">Reagendar parcela</h3><p class="muted" id="rgInfo"></p>
+  <label for="rgData">Novo vencimento</label><input id="rgData" type="date" required>
+  <label for="rgMotivo">Motivo</label><input id="rgMotivo" maxlength="200">
+  <p class="ajuda-pagamento muted">Os encargos acumulados até o reagendamento continuam no saldo.</p>
+  <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mReagendar')">Cancelar</button><button class="btn btn-verde" id="rgOk">Salvar vencimento</button></div>
+</div></div>
+
+<div class="modal-bg" id="mDocumento"><div class="modal largo" role="dialog" aria-modal="true" aria-labelledby="docTitulo">
+  <article id="conteudoDocumento"></article>
+  <div class="acoes"><button class="btn btn-cinza" onclick="fechar('mDocumento')">Fechar</button><button class="btn btn-verde" id="imprimirDocumento"><i class="bi bi-printer" aria-hidden="true"></i> Imprimir / salvar PDF</button></div>
+</div></div>
+
+<dialog id="loginSync" class="modal">
+  <h1>Entrar no JuristaTech</h1>
+  <form id="formLoginSync">
+    <label for="usuarioSync">Usuário</label><input id="usuarioSync" autocomplete="username" required>
+    <label for="senhaSync">Senha</label><input id="senhaSync" type="password" autocomplete="current-password" required>
+    <p id="erroSync" role="status" class="ajuda-pagamento muted"></p>
+    <div class="acoes"><button type="submit" class="btn btn-verde">Entrar</button></div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
+<script src="js/financeiro.js"></script>
 <script src="js/app.js"></script>
+<script src="js/sync.js"></script>
 </body>
 </html>
